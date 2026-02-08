@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REST Client</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            min-height: 100vh;
+        }
+
+        .main-panel {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .request-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+
+        .url-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .method-select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            font-size: 14px;
+            min-width: 100px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .url-input:focus, .method-select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .send-button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .send-button:hover {
+            background: #2980b9;
+        }
+
+        .send-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .headers-section {
+            margin-bottom: 20px;
+        }
+
+        .header-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .header-key, .header-value {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .remove-header {
+            padding: 8px 12px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .add-header {
+            padding: 8px 16px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .body-section textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .response-section {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .response-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .meta-item {
+            text-align: center;
+        }
+
+        .meta-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .meta-value {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .status-200 { color: #27ae60; }
+        .status-300 { color: #f39c12; }
+        .status-400, .status-500 { color: #e74c3c; }
+
+        .response-body {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .history-panel {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            height: fit-content;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .clear-history {
+            padding: 5px 10px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .history-item {
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .history-item:hover {
+            background: #f8f9fa;
+        }
+
+        .history-method {
+            font-weight: bold;
+            color: #3498db;
+            margin-right: 10px;
+        }
+
+        .history-url {
+            font-size: 14px;
+            color: #333;
+            word-break: break-all;
+        }
+
+        .history-time {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #3498db;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c0392b;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .success-message {
+            background: #e8f5e8;
+            color: #27ae60;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #27ae60;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                padding: 10px;
+            }
+
+            .url-section {
+                flex-direction: column;
+            }
+
+            .header-item {
+                flex-direction: column;
+            }
+        }
+
+        .keyboard-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .body-type-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .body-type-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e50;
+            min-width: 100px;
+        }
+
+        .body-type-select {
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            font-size: 14px;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .body-type-select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-panel">
+            <div class="header">
+                <h1>REST Client</h1>
+                <p>Simple & Lightweight HTTP Request Tool</p>
+            </div>
+
+            <div class="request-section">
+                <div class="section-title">Request</div>
+                
+                <div class="url-section">
+                    <select id="methodSelect" class="method-select">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="PATCH">PATCH</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                    <input type="text" id="urlInput" class="url-input" placeholder="Enter URL (e.g., https://jsonplaceholder.typicode.com/posts/1)" value="https://jsonplaceholder.typicode.com/posts/1">
+                    <button id="sendButton" class="send-button" onclick="sendRequest()">Send</button>
+                </div>
+
+                <div class="keyboard-hint">Press Ctrl+Enter to send request</div>
+
+                <div class="headers-section">
+                    <div class="section-title">Headers</div>
+                    <div id="headersContainer">
+                        <div class="header-item">
+                            <input type="text" class="header-key" placeholder="Header name">
+                            <input type="text" class="header-value" placeholder="Header value">
+                            <button class="remove-header" onclick="removeHeader(this)">×</button>
+                        </div>
+                    </div>
+                    <button class="add-header" onclick="addHeader()">+ Add Header</button>
+                </div>
+
+                <div class="body-section">
+                    <div class="section-title">Request Body</div>
+                    <div class="body-type-section">
+                        <label for="bodyType" class="body-type-label">Content Type:</label>
+                        <select id="bodyType" class="body-type-select" onchange="updateContentType()">
+                            <option value="application/json">JSON (application/json)</option>
+                            <option value="application/xml">XML (application/xml)</option>
+                            <option value="text/plain">Text (text/plain)</option>
+                            <option value="application/x-www-form-urlencoded">Form Data (application/x-www-form-urlencoded)</option>
+                            <option value="multipart/form-data">Multipart (multipart/form-data)</option>
+                            <option value="text/html">HTML (text/html)</option>
+                            <option value="custom">Custom (manual header)</option>
+                        </select>
+                    </div>
+                    <textarea id="requestBody" placeholder="Enter JSON request body"></textarea>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <p>🔄 Sending request...</p>
+            </div>
+
+            <div id="responseSection" class="response-section" style="display: none;">
+                <div class="section-title">Response</div>
+                
+                <div class="response-meta" id="responseMeta"></div>
+                
+                <div class="response-body" id="responseBody">
+                    <button class="copy-button" onclick="copyResponse()">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-panel">
+            <div class="history-header">
+                <h3>Request History</h3>
+                <button class="clear-history" onclick="clearHistory()">Clear</button>
+            </div>
+            <div id="historyContainer">
+                <p style="color: #666; text-align: center; padding: 20px;">No requests yet</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let requestHistory = JSON.parse(localStorage.getItem('restClientHistory')) || [];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadHistory();
+            setupKeyboardShortcuts();
+        });
+
+        // Keyboard shortcuts
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', function(event) {
+                if (event.ctrlKey && event.key === 'Enter') {
+                    event.preventDefault();
+                    sendRequest();
+                }
+            });
+        }
+
+        // Add header row
+        function addHeader() {
+            const container = document.getElementById('headersContainer');
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'header-item';
+            headerDiv.innerHTML = `
+                <input type="text" class="header-key" placeholder="Header name">
+                <input type="text" class="header-value" placeholder="Header value">
+                <button class="remove-header" onclick="removeHeader(this)">×</button>
+            `;
+            container.appendChild(headerDiv);
+        }
+
+        // Remove header row
+        function removeHeader(button) {
+            const container = document.getElementById('headersContainer');
+            if (container.children.length > 1) {
+                button.parentElement.remove();
+            }
+        }
+
+        // Update content type based on body type selection
+        function updateContentType() {
+            const bodyType = document.getElementById('bodyType').value;
+            const requestBody = document.getElementById('requestBody');
+            
+            // Update placeholder based on selected type
+            const placeholders = {
+                'application/json': 'Enter JSON request body (e.g., {"key": "value"})',
+                'application/xml': 'Enter XML request body (e.g., <root><item>value</item></root>)',
+                'text/plain': 'Enter plain text request body',
+                'application/x-www-form-urlencoded': 'Enter form data (e.g., key1=value1&key2=value2)',
+                'multipart/form-data': 'Enter multipart data (Note: boundary will be set automatically)',
+                'text/html': 'Enter HTML request body',
+                'custom': 'Enter request body (Content-Type will be set manually in headers)'
+            };
+            
+            requestBody.placeholder = placeholders[bodyType] || placeholders['application/json'];
+            
+            // Auto-update Content-Type header if not set to custom
+            if (bodyType !== 'custom') {
+                updateContentTypeHeader(bodyType);
+            }
+        }
+
+        // Update or add Content-Type header
+        function updateContentTypeHeader(contentType) {
+            const headerItems = document.querySelectorAll('.header-item');
+            let contentTypeFound = false;
+            
+            // Look for existing Content-Type header
+            headerItems.forEach(item => {
+                const key = item.querySelector('.header-key').value.trim().toLowerCase();
+                if (key === 'content-type') {
+                    item.querySelector('.header-value').value = contentType;
+                    contentTypeFound = true;
+                }
+            });
+            
+            // If no Content-Type header found, add one
+            if (!contentTypeFound) {
+                // Check if there's an empty header row we can use
+                let emptyHeaderUsed = false;
+                headerItems.forEach(item => {
+                    const key = item.querySelector('.header-key').value.trim();
+                    const value = item.querySelector('.header-value').value.trim();
+                    if (!key && !value && !emptyHeaderUsed) {
+                        item.querySelector('.header-key').value = 'Content-Type';
+                        item.querySelector('.header-value').value = contentType;
+                        emptyHeaderUsed = true;
+                    }
+                });
+                
+                // If no empty header row, add a new one
+                if (!emptyHeaderUsed) {
+                    const container = document.getElementById('headersContainer');
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'header-item';
+                    headerDiv.innerHTML = `
+                        <input type="text" class="header-key" value="Content-Type">
+                        <input type="text" class="header-value" value="${contentType}">
+                        <button class="remove-header" onclick="removeHeader(this)">×</button>
+                    `;
+                    container.appendChild(headerDiv);
+                }
+            }
+        }
+
+        // Collect headers from form
+        function collectHeaders() {
+            const headers = {};
+            const headerItems = document.querySelectorAll('.header-item');
+            
+            headerItems.forEach(item => {
+                const key = item.querySelector('.header-key').value.trim();
+                const value = item.querySelector('.header-value').value.trim();
+                if (key && value) {
+                    headers[key] = value;
+                }
+            });
+            
+            return headers;
+        }
+
+        // Main request function
+        async function sendRequest() {
+            try {
+                const method = document.getElementById('methodSelect').value;
+                const url = document.getElementById('urlInput').value.trim();
+                const body = document.getElementById('requestBody').value.trim();
+                const headers = collectHeaders();
+
+                // Validate URL
+                if (!url) {
+                    showMessage('Please enter a URL', 'error');
+                    return;
+                }
+
+                // Validate URL format
+                try {
+                    new URL(url);
+                } catch (error) {
+                    showMessage('Please enter a valid URL', 'error');
+                    return;
+                }
+
+                // Show loading state
+                showLoading(true);
+                hideMessage();
+
+                // Prepare request options
+                const requestOptions = {
+                    method: method,
+                    headers: headers
+                };
+
+                // Add body for methods that support it
+                if (['POST', 'PUT', 'PATCH'].includes(method) && body) {
+                    requestOptions.body = body;
+                }
+
+                // Record start time
+                const startTime = Date.now();
+
+                // Make request
+                const response = await fetch(url, requestOptions);
+                const endTime = Date.now();
+                const responseTime = endTime - startTime;
+
+                // Get response text
+                let responseText = '';
+                const contentType = response.headers.get('Content-Type') || '';
+                
+                try {
+                    responseText = await response.text();
+                } catch (error) {
+                    responseText = 'Unable to read response body';
+                }
+
+                // Format response for display
+                let formattedResponse = responseText;
+                if (contentType.includes('application/json') && responseText) {
+                    try {
+                        const jsonData = JSON.parse(responseText);
+                        formattedResponse = JSON.stringify(jsonData, null, 2);
+                    } catch (error) {
+                        // Keep original text if JSON parsing fails
+                    }
+                }
+
+                // Display response
+                displayResponse({
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: Object.fromEntries(response.headers.entries()),
+                    body: formattedResponse,
+                    responseTime: responseTime,
+                    url: url
+                });
+
+                // Save to history
+                saveToHistory({
+                    method,
+                    url,
+                    headers,
+                    body,
+                    timestamp: new Date().toISOString(),
+                    status: response.status
+                });
+
+                showMessage('Request completed successfully', 'success');
+
+            } catch (error) {
+                console.error('Request failed:', error);
+                showMessage(`Request failed: ${error.message}`, 'error');
+                
+                // Display error response
+                displayResponse({
+                    status: 'ERROR',
+                    statusText: error.message,
+                    headers: {},
+                    body: `Network Error: ${error.message}\n\nPossible causes:\n- CORS policy blocking the request\n- Network connectivity issues\n- Invalid URL or server not responding\n- SSL/TLS certificate issues`,
+                    responseTime: 0,
+                    url: document.getElementById('urlInput').value
+                });
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Display response data
+        function displayResponse(response) {
+            const responseSection = document.getElementById('responseSection');
+            const responseMeta = document.getElementById('responseMeta');
+            const responseBody = document.getElementById('responseBody');
+
+            // Show response section
+            responseSection.style.display = 'block';
+
+            // Get status class for styling
+            let statusClass = 'status-200';
+            if (typeof response.status === 'number') {
+                if (response.status >= 500) statusClass = 'status-500';
+                else if (response.status >= 400) statusClass = 'status-400';
+                else if (response.status >= 300) statusClass = 'status-300';
+            } else {
+                statusClass = 'status-500';
+            }
+
+            // Display meta information
+            responseMeta.innerHTML = `
+                <div class="meta-item">
+                    <div class="meta-label">Status</div>
+                    <div class="meta-value ${statusClass}">${response.status} ${response.statusText}</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Time</div>
+                    <div class="meta-value">${response.responseTime}ms</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Size</div>
+                    <div class="meta-value">${new Blob([response.body]).size} bytes</div>
+                </div>
+            `;
+
+            // Display response body
+            responseBody.innerHTML = `<button class="copy-button" onclick="copyResponse()">Copy</button>${escapeHtml(response.body)}`;
+        }
+
+        // Show/hide loading state
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            const sendButton = document.getElementById('sendButton');
+            
+            if (show) {
+                loading.style.display = 'block';
+                sendButton.disabled = true;
+                sendButton.textContent = 'Sending...';
+            } else {
+                loading.style.display = 'none';
+                sendButton.disabled = false;
+                sendButton.textContent = 'Send';
+            }
+        }
+
+        // Show messages
+        function showMessage(text, type) {
+            hideMessage(); // Remove existing message
+            
+            const message = document.createElement('div');
+            message.className = type === 'error' ? 'error-message' : 'success-message';
+            message.textContent = text;
+            
+            const requestSection = document.querySelector('.request-section');
+            requestSection.insertBefore(message, requestSection.firstChild);
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                hideMessage();
+            }, 5000);
+        }
+
+        // Hide messages
+        function hideMessage() {
+            const existingMessage = document.querySelector('.error-message, .success-message');
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+        }
+
+        // Copy response to clipboard
+        async function copyResponse() {
+            const responseBody = document.getElementById('responseBody');
+            const text = responseBody.textContent.replace('Copy', ''); // Remove "Copy" button text
+            
+            try {
+                await navigator.clipboard.writeText(text);
+                showMessage('Response copied to clipboard', 'success');
+            } catch (error) {
+                console.error('Failed to copy:', error);
+                showMessage('Failed to copy response', 'error');
+            }
+        }
+
+        // Save request to history
+        function saveToHistory(requestData) {
+            requestHistory.unshift(requestData);
+            
+            // Keep only last 20 requests
+            if (requestHistory.length > 20) {
+                requestHistory = requestHistory.slice(0, 20);
+            }
+            
+            localStorage.setItem('restClientHistory', JSON.stringify(requestHistory));
+            loadHistory();
+        }
+
+        // Load and display history
+        function loadHistory() {
+            const historyContainer = document.getElementById('historyContainer');
+            
+            if (requestHistory.length === 0) {
+                historyContainer.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No requests yet</p>';
+                return;
+            }
+            
+            const historyHTML = requestHistory.map((request, index) => {
+                const date = new Date(request.timestamp);
+                const timeString = date.toLocaleString();
+                const statusClass = request.status >= 400 ? 'status-400' : 'status-200';
+                
+                return `
+                    <div class="history-item" onclick="loadFromHistory(${index})">
+                        <div>
+                            <span class="history-method">${request.method}</span>
+                            <span class="${statusClass}">${request.status || '—'}</span>
+                        </div>
+                        <div class="history-url">${escapeHtml(request.url)}</div>
+                        <div class="history-time">${timeString}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            historyContainer.innerHTML = historyHTML;
+        }
+
+        // Load request from history
+        function loadFromHistory(index) {
+            const request = requestHistory[index];
+            if (!request) return;
+            
+            // Set method and URL
+            document.getElementById('methodSelect').value = request.method;
+            document.getElementById('urlInput').value = request.url;
+            document.getElementById('requestBody').value = request.body || '';
+            
+            // Try to detect and set body type from headers
+            const contentType = request.headers && request.headers['Content-Type'] || request.headers && request.headers['content-type'];
+            if (contentType) {
+                const bodyTypeSelect = document.getElementById('bodyType');
+                const options = bodyTypeSelect.options;
+                let found = false;
+                
+                for (let i = 0; i < options.length; i++) {
+                    if (contentType.includes(options[i].value)) {
+                        bodyTypeSelect.value = options[i].value;
+                        found = true;
+                        break;
+                    }
+                }
+                
+                if (!found) {
+                    bodyTypeSelect.value = 'custom';
+                }
+            } else {
+                document.getElementById('bodyType').value = 'application/json';
+            }
+            
+            // Update placeholder
+            updateContentType();
+            
+            // Clear existing headers
+            const headersContainer = document.getElementById('headersContainer');
+            headersContainer.innerHTML = '';
+            
+            // Add headers from history
+            if (request.headers && Object.keys(request.headers).length > 0) {
+                Object.entries(request.headers).forEach(([key, value]) => {
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = 'header-item';
+                    headerDiv.innerHTML = `
+                        <input type="text" class="header-key" value="${escapeHtml(key)}">
+                        <input type="text" class="header-value" value="${escapeHtml(value)}">
+                        <button class="remove-header" onclick="removeHeader(this)">×</button>
+                    `;
+                    headersContainer.appendChild(headerDiv);
+                });
+            } else {
+                // Add one empty header row
+                addHeader();
+            }
+            
+            showMessage('Request loaded from history', 'success');
+        }
+
+        // Clear history
+        function clearHistory() {
+            if (confirm('Are you sure you want to clear the request history?')) {
+                requestHistory = [];
+                localStorage.removeItem('restClientHistory');
+                loadHistory();
+                showMessage('History cleared', 'success');
+            }
+        }
+
+        // Utility function to escape HTML
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return text;
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
