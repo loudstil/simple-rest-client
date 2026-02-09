@@ -346,6 +346,138 @@
             outline: none;
             border-color: #3498db;
         }
+
+        /* Curl Import Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #666;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .curl-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        .curl-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .modal-button.primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .modal-button.primary:hover {
+            background: #2980b9;
+        }
+
+        .modal-button.secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .modal-button.secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .import-curl-button {
+            padding: 10px 20px;
+            background: #9b59b6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+
+        .import-curl-button:hover {
+            background: #8e44ad;
+        }
+
+        .curl-hint {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
@@ -368,6 +500,7 @@
                         <option value="DELETE">DELETE</option>
                     </select>
                     <input type="text" id="urlInput" class="url-input" placeholder="Enter URL (e.g., https://jsonplaceholder.typicode.com/posts/1)" value="https://jsonplaceholder.typicode.com/posts/1">
+                    <button class="import-curl-button" onclick="openCurlModal()">Import curl</button>
                     <button id="sendButton" class="send-button" onclick="sendRequest()">Send</button>
                 </div>
 
@@ -429,9 +562,279 @@
         </div>
     </div>
 
+    <!-- Curl Import Modal -->
+    <div id="curlModal" class="modal-overlay" onclick="closeCurlModalOnOutsideClick(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 class="modal-title">Import curl Command</h2>
+                <button class="modal-close" onclick="closeCurlModal()">&times;</button>
+            </div>
+            <div class="curl-hint">
+                Paste your curl command below. Supports: method (-X), headers (-H), body (-d/--data), and URL.
+                Multi-line commands with backslashes are supported.
+            </div>
+            <textarea id="curlInput" class="curl-input" placeholder="curl -X POST https://api.example.com/endpoint -H 'Content-Type: application/json' -d '{&quot;key&quot;: &quot;value&quot;}'"></textarea>
+            <div class="modal-buttons">
+                <button class="modal-button secondary" onclick="closeCurlModal()">Cancel</button>
+                <button class="modal-button primary" onclick="importCurlCommand()">Import</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Global variables
         let requestHistory = JSON.parse(localStorage.getItem('restClientHistory')) || [];
+
+        // Modal control functions
+        function openCurlModal() {
+            document.getElementById('curlModal').classList.add('active');
+            document.getElementById('curlInput').focus();
+        }
+
+        function closeCurlModal() {
+            document.getElementById('curlModal').classList.remove('active');
+            document.getElementById('curlInput').value = '';
+        }
+
+        function closeCurlModalOnOutsideClick(event) {
+            if (event.target.id === 'curlModal') {
+                closeCurlModal();
+            }
+        }
+
+        // Parse curl command into request components
+        function parseCurlCommand(curlCommand) {
+            try {
+                // Remove line continuations (backslash, caret, backtick)
+                let normalized = curlCommand
+                    .replace(/\\\s*\n/g, ' ')  // Unix backslash continuation
+                    .replace(/\^\s*\n/g, ' ')   // Windows cmd caret continuation
+                    .replace(/`\s*\n/g, ' ')    // PowerShell backtick continuation
+                    .trim();
+
+                // Remove 'curl' command if present at the start
+                normalized = normalized.replace(/^curl\s+/, '');
+
+                const result = {
+                    method: 'GET',
+                    url: '',
+                    headers: {},
+                    body: ''
+                };
+
+                // Tokenize the command while preserving quoted strings
+                const tokens = [];
+                let current = '';
+                let inQuote = null;
+                let escapeNext = false;
+
+                for (let i = 0; i < normalized.length; i++) {
+                    const char = normalized[i];
+
+                    if (escapeNext) {
+                        current += char;
+                        escapeNext = false;
+                        continue;
+                    }
+
+                    if (char === '\\') {
+                        escapeNext = true;
+                        continue;
+                    }
+
+                    if ((char === '"' || char === "'") && !inQuote) {
+                        inQuote = char;
+                        continue;
+                    }
+
+                    if (char === inQuote) {
+                        inQuote = null;
+                        continue;
+                    }
+
+                    if (char === ' ' && !inQuote) {
+                        if (current) {
+                            tokens.push(current);
+                            current = '';
+                        }
+                        continue;
+                    }
+
+                    current += char;
+                }
+
+                if (current) {
+                    tokens.push(current);
+                }
+
+                // Parse tokens
+                for (let i = 0; i < tokens.length; i++) {
+                    const token = tokens[i];
+
+                    // Method flags
+                    if (token === '-X' || token === '--request') {
+                        if (i + 1 < tokens.length) {
+                            result.method = tokens[++i].toUpperCase();
+                        }
+                        continue;
+                    }
+
+                    // Compressed form: -XPOST
+                    if (token.match(/^-X[A-Z]+$/)) {
+                        result.method = token.substring(2);
+                        continue;
+                    }
+
+                    // Header flags
+                    if (token === '-H' || token === '--header') {
+                        if (i + 1 < tokens.length) {
+                            const headerStr = tokens[++i];
+                            const colonIndex = headerStr.indexOf(':');
+                            if (colonIndex > 0) {
+                                const key = headerStr.substring(0, colonIndex).trim();
+                                const value = headerStr.substring(colonIndex + 1).trim();
+                                result.headers[key] = value;
+                            }
+                        }
+                        continue;
+                    }
+
+                    // Body/data flags
+                    if (token === '-d' || token === '--data' || token === '--data-raw' || 
+                        token === '--data-binary' || token === '--data-urlencode') {
+                        if (i + 1 < tokens.length) {
+                            const data = tokens[++i];
+                            // Concatenate multiple -d flags with &
+                            if (result.body) {
+                                result.body += '&' + data;
+                            } else {
+                                result.body = data;
+                            }
+                        }
+                        continue;
+                    }
+
+                    // URL flag
+                    if (token === '--url') {
+                        if (i + 1 < tokens.length) {
+                            result.url = tokens[++i];
+                        }
+                        continue;
+                    }
+
+                    // Ignore common flags that don't affect the request structure
+                    if (token.startsWith('-')) {
+                        // Skip known flags and their potential values
+                        if (token === '-u' || token === '--user' || token === '-A' || 
+                            token === '--user-agent' || token === '-e' || token === '--referer') {
+                            i++; // Skip next token (the value)
+                        }
+                        continue;
+                    }
+
+                    // If no URL yet and token looks like a URL, use it
+                    if (!result.url && (token.startsWith('http://') || token.startsWith('https://'))) {
+                        result.url = token;
+                    }
+                }
+
+                // Validate that we at least have a URL
+                if (!result.url) {
+                    throw new Error('No URL found in curl command');
+                }
+
+                return result;
+
+            } catch (error) {
+                console.error('Curl parsing error:', error);
+                throw error;
+            }
+        }
+
+        // Import curl command and populate the form
+        function importCurlCommand() {
+            try {
+                const curlInput = document.getElementById('curlInput').value.trim();
+                
+                if (!curlInput) {
+                    showMessage('Please enter a curl command', 'error');
+                    return;
+                }
+
+                // Parse the curl command
+                const parsed = parseCurlCommand(curlInput);
+
+                // Set method
+                document.getElementById('methodSelect').value = parsed.method;
+
+                // Set URL
+                document.getElementById('urlInput').value = parsed.url;
+
+                // Set body
+                document.getElementById('requestBody').value = parsed.body;
+
+                // Clear existing headers
+                const headersContainer = document.getElementById('headersContainer');
+                headersContainer.innerHTML = '';
+
+                // Add headers from curl command
+                if (Object.keys(parsed.headers).length > 0) {
+                    Object.entries(parsed.headers).forEach(([key, value]) => {
+                        const headerDiv = document.createElement('div');
+                        headerDiv.className = 'header-item';
+                        headerDiv.innerHTML = `
+                            <input type="text" class="header-key" value="${escapeHtml(key)}">
+                            <input type="text" class="header-value" value="${escapeHtml(value)}">
+                            <button class="remove-header" onclick="removeHeader(this)">×</button>
+                        `;
+                        headersContainer.appendChild(headerDiv);
+                    });
+
+                    // Try to detect body type from Content-Type header
+                    const contentType = parsed.headers['Content-Type'] || parsed.headers['content-type'];
+                    if (contentType) {
+                        const bodyTypeSelect = document.getElementById('bodyType');
+                        const options = bodyTypeSelect.options;
+                        let found = false;
+                        
+                        for (let i = 0; i < options.length; i++) {
+                            if (contentType.includes(options[i].value)) {
+                                bodyTypeSelect.value = options[i].value;
+                                found = true;
+                                break;
+                            }
+                        }
+                        
+                        if (!found) {
+                            bodyTypeSelect.value = 'custom';
+                        }
+                    } else if (parsed.body) {
+                        // Try to auto-detect if body looks like JSON
+                        try {
+                            JSON.parse(parsed.body);
+                            document.getElementById('bodyType').value = 'application/json';
+                            updateContentType();
+                        } catch (e) {
+                            // Not JSON, keep default
+                        }
+                    }
+                } else {
+                    // Add one empty header row
+                    addHeader();
+                }
+
+                // Update placeholder
+                updateContentType();
+
+                // Close modal and show success
+                closeCurlModal();
+                showMessage('curl command imported successfully', 'success');
+
+            } catch (error) {
+                console.error('Import error:', error);
+                showMessage(`Failed to import curl command: ${error.message}`, 'error');
+            }
+        }
 
         // Initialize app
         document.addEventListener('DOMContentLoaded', function() {
